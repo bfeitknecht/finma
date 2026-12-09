@@ -1,0 +1,27 @@
+;; ==============================================================================
+;; Commodities and Currencies
+;; ==============================================================================
+
+1970-01-01 commodity CHF
+  export: "CHF"
+  name: "Swiss Franc"
+
+1970-01-01 commodity USD
+  export: "USD"
+  name: "United States Dollar"
+
+1970-01-01 commodity EUR
+  export: "EUR"
+  name: "Euro"
+
+1970-01-01 commodity VWRL
+  export: "VWRL"
+  name: "Vanguard FTSE All-World UCITS ETF"
+
+1970-01-01 commodity CHDVD
+  export: "CHDVD"
+  name: "iShares Swiss Dividend ETF (CH)"
+
+1970-01-01 commodity SPY
+  export: "SPY"
+  name: "SPDR S&P 500 ETF Trust"

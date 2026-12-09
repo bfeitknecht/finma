@@ -1,0 +1,64 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: finma
+  namespace: finma
+  labels:
+    app: finma
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: finma
+  template:
+    metadata:
+      labels:
+        app: finma
+    spec:
+      containers:
+        - name: finma
+          image: ghcr.io/bfeitknecht/finma:latest
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 80
+          env:
+            - name: FINMA_LEDGER_PATH
+              value: "/data/ledger/main.beancount"
+            - name: FINMA_INBOX_PATH
+              value: "/data/ledger/inbox.beancount"
+            - name: FAVA_HOST
+              value: "0.0.0.0"
+            - name: FAVA_PORT
+              value: "5000"
+          envFrom:
+            - secretRef:
+                name: finma-secrets
+                optional: true
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - name: finma-data
+              mountPath: /data
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 80
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 80
+            initialDelaySeconds: 30
+            periodSeconds: 30
+      volumes:
+        - name: finma-data
+          persistentVolumeClaim:
+            claimName: finma-data
