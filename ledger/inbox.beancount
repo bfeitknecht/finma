@@ -1,0 +1,32 @@
+;; ==============================================================================
+;; Inbox: Pending Transactions from Mobile Shortcuts & Automated Imports
+;; Review and move reconciled entries into years/YYYY/
+;; ==============================================================================
+
+2026-11-11 * "Migros Oerlikon" "Snacks"
+  Expenses:Groceries:Migros                 15.50 CHF
+  Assets:CH:PostFinance:Giro               -15.50 CHF
+
+2026-11-11 * "Migros Oerlikon" "Snacks"
+  Expenses:Groceries:Migros                 15.50 CHF
+  Assets:CH:PostFinance:Giro               -15.50 CHF
+
+2026-11-11 * "Migros Oerlikon" "Snacks"
+  Expenses:Groceries:Migros                 15.50 CHF
+  Assets:CH:PostFinance:Giro               -15.50 CHF
+
+2026-11-11 * "Migros Oerlikon" "Snacks"
+  Expenses:Groceries:Migros                 15.50 CHF
+  Assets:CH:PostFinance:Giro               -15.50 CHF
+
+2026-11-11 * "Migros Oerlikon" "Snacks"
+  Expenses:Groceries:Migros                 15.50 CHF
+  Assets:CH:PostFinance:Giro               -15.50 CHF
+
+2026-11-11 * "Migros Oerlikon" "Snacks"
+  Expenses:Groceries:Migros                 15.50 CHF
+  Assets:CH:PostFinance:Giro               -15.50 CHF
+
+2026-11-11 * "Migros Oerlikon" "Snacks"
+  Expenses:Groceries:Migros                 15.50 CHF
+  Assets:CH:PostFinance:Giro               -15.50 CHF

@@ -1,0 +1,34 @@
+;; ==============================================================================
+;; Year 2026 Transactions
+;; ==============================================================================
+
+; --- Opening Balances ---
+2026-01-01 * "Opening Balance" "PostFinance Checking"
+  Assets:CH:PostFinance:Giro                 4500.00 CHF
+  Equity:Opening-Balances                   -4500.00 CHF
+
+2026-01-01 * "Opening Balance" "Findependent Portfolio"
+  Assets:CH:Findependent:Cash                 250.00 CHF
+  Assets:CH:Findependent:VWRL                     50 VWRL {102.50 CHF}
+  Assets:CH:Findependent:CHDVD                    20 CHDVD {135.00 CHF}
+  Equity:Opening-Balances                   -8075.00 CHF
+
+2026-01-01 * "Opening Balance" "Interactive Brokers Cash"
+  Assets:CH:IBKR:Cash                        3000.00 USD
+  Equity:Opening-Balances                   -3000.00 USD
+
+; --- January Expenses ---
+2026-01-05 * "Coop Supermarkt" "Groceries Zurich"
+  Expenses:Groceries:Coop                       64.30 CHF
+  Assets:CH:PostFinance:Giro                   -64.30 CHF
+
+2026-01-10 * "SBB CFF FFS" "Halbtax Plus Topup"
+  Expenses:Transport:SBB                       100.00 CHF
+  Assets:CH:PostFinance:Giro                  -100.00 CHF
+
+; --- Options Trade: Benjamin Theta Gang Cash-Secured Put ---
+; 1 Option contract = 100 shares multiplier. Premium is 2.80 USD/share = 280.00 USD total.
+2026-01-15 * "Interactive Brokers" "STO 1 SPY Feb 20 2026 550 Put @ 2.80"
+  Assets:CH:IBKR:Cash                          279.35 USD
+  Expenses:Financial:BrokerFees                  0.65 USD
+  Liabilities:CH:IBKR:ShortOptions                -1 SPY260220P00550000 {280.00 USD}

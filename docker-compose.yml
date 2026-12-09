@@ -1,0 +1,13 @@
+services:
+  finma:
+    build: .
+    image: ghcr.io/bfeitknecht/finma:latest
+    container_name: finma
+    ports:
+      - "8080:80"
+    volumes:
+      - finma-data:/data
+    restart: unless-stopped
+
+volumes:
+  finma-data:
