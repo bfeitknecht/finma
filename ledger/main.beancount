@@ -1,0 +1,18 @@
+;; ==============================================================================
+;; Finma Main Ledger Entrypoint
+;; ==============================================================================
+
+option "title" "Finma Personal Ledger"
+option "operating_currency" "CHF"
+option "booking_method" "FIFO"
+
+;; --- Core Declarations ---
+include "commodities.beancount"
+include "accounts.beancount"
+include "prices.beancount"
+
+;; --- Journal Years ---
+include "years/2026/2026.beancount"
+
+;; --- Mobile Staging Inbox ---
+include "inbox.beancount"

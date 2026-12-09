@@ -1,0 +1,51 @@
+;; ==============================================================================
+;; Account Declarations
+;; ==============================================================================
+
+; --- Assets: Liquid Banking (PostFinance) ---
+2020-01-01 open Assets:CH:PostFinance:Giro          CHF
+2020-01-01 open Assets:CH:PostFinance:Savings       CHF
+2020-01-01 open Assets:CH:Cash:Wallet               CHF
+
+; --- Assets: Robo-Advisor Investments (Findependent / Hypothekarbank Lenzburg) ---
+2020-01-01 open Assets:CH:Findependent:Cash         CHF
+2020-01-01 open Assets:CH:Findependent:VWRL         VWRL
+2020-01-01 open Assets:CH:Findependent:CHDVD        CHDVD
+
+; --- Assets & Liabilities: Brokerage & Options (Interactive Brokers) ---
+2020-01-01 open Assets:CH:IBKR:Cash                 USD, CHF
+2020-01-01 open Assets:CH:IBKR:SPY                  SPY
+2020-01-01 open Liabilities:CH:IBKR:ShortOptions
+
+; --- Liabilities ---
+2020-01-01 open Liabilities:CH:PostFinance:Card     CHF
+2020-01-01 open Liabilities:Payable:Misc            CHF
+
+; --- Income ---
+2020-01-01 open Income:Salary                       CHF
+2020-01-01 open Income:Investments:Dividends        CHF, USD
+2020-01-01 open Income:Investments:Trading:OptionsPremiums USD
+2020-01-01 open Income:Other                        CHF
+
+; --- Expenses ---
+2020-01-01 open Expenses:Groceries:Coop             CHF
+2020-01-01 open Expenses:Groceries:Migros           CHF
+2020-01-01 open Expenses:Groceries:Other            CHF
+2020-01-01 open Expenses:Dining:Restaurants         CHF
+2020-01-01 open Expenses:Dining:CoffeeBars          CHF
+2020-01-01 open Expenses:Housing:Rent               CHF
+2020-01-01 open Expenses:Housing:Utilities          CHF
+2020-01-01 open Expenses:Transport:SBB              CHF
+2020-01-01 open Expenses:Transport:ZVV              CHF
+2020-01-01 open Expenses:Telecom:Mobile             CHF
+2020-01-01 open Expenses:Telecom:Internet           CHF
+2020-01-01 open Expenses:Healthcare:Krankenkasse    CHF
+2020-01-01 open Expenses:Shopping:Electronics       CHF
+2020-01-01 open Expenses:Financial:BankFees         CHF
+2020-01-01 open Expenses:Financial:BrokerFees       USD, CHF
+2020-01-01 open Expenses:Financial:StampDuty        CHF
+2020-01-01 open Expenses:Financial:ExchangeFees     CHF
+2020-01-01 open Expenses:Uncategorized              CHF
+
+; --- Equity ---
+2020-01-01 open Equity:Opening-Balances             CHF, USD
