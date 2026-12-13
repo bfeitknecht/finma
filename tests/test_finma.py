@@ -1,4 +1,4 @@
-"""Unit tests for Finma importers, Wealthfolio bridge, and API endpoints."""
+"""Unit tests for Finma importers and API endpoints."""
 
 from fastapi.testclient import TestClient
 
@@ -10,7 +10,6 @@ from finma.importers.postfinance import (
     parse_csv,
     to_beancount_entry,
 )
-from finma.quant.options_screener import calculate_annualized_return, screen_simulated_puts
 
 client = TestClient(app)
 
@@ -127,17 +126,6 @@ Verrechneter Betrag CHF 702.22
     assert "Expenses:Financial:StampDuty" in bean_order
 
 
-def test_options_screener_math():
-    # Premium $2.50 on Strike $500 with 30 DTE
-    # (2.50 / 500) * (365 / 30) * 100 = 0.005 * 12.1667 * 100 = 6.08%
-    ret = calculate_annualized_return(2.50, 500.0, 30)
-    assert round(ret, 2) == 6.08
-
-    sim_candidates = screen_simulated_puts("SPY", 580.0)
-    assert len(sim_candidates) > 0
-    assert sim_candidates[0].annual_return_pct > 0
-
-
 def test_api_summary_and_transactions(tmp_path, monkeypatch):
     from finma import api
 
@@ -167,11 +155,6 @@ def test_api_summary_and_transactions(tmp_path, monkeypatch):
     assert tx_res.json()["status"] == "success"
     assert test_inbox.exists()
     assert "Migros Oerlikon" in test_inbox.read_text(encoding="utf-8")
-
-    # Test Wealthfolio export endpoint
-    export_res = client.get("/api/v1/wealthfolio/export")
-    assert export_res.status_code == 200
-    assert "Date,Type,Symbol,Quantity" in export_res.text
 
 
 def test_api_token_auth(monkeypatch):

@@ -10,16 +10,14 @@ from typing import Any, Dict, Optional
 from beancount import loader
 from fastapi import Depends, FastAPI, Header, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
 from finma.importers.findependent import parse_findependent_text, to_beancount_order
 from finma.importers.postfinance import parse_camt053, parse_csv, to_beancount_entry
-from finma.importers.wealthfolio_bridge import export_activities_to_wealthfolio_csv
 
 app = FastAPI(
     title="Finma Core API",
-    description="Personal finance tracking and wealth API for Beancount & Wealthfolio",
+    description="Personal finance tracking and wealth API for Beancount",
     version="0.1.0",
 )
 
@@ -211,20 +209,3 @@ def import_statement(req: ImportRequest) -> Dict[str, Any]:
         "imported_count": len(entries_generated),
         "message": f"Successfully parsed and staged {len(entries_generated)} entries into inbox.",
     }
-
-
-@app.get(
-    "/api/v1/wealthfolio/export",
-    response_class=PlainTextResponse,
-    dependencies=[Depends(verify_token)],
-)
-def export_to_wealthfolio() -> str:
-    """Export Beancount ledger activities in Wealthfolio CSV format."""
-    if not LEDGER_PATH.exists():
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Ledger file not found at {LEDGER_PATH}",
-        )
-
-    entries, errors, options_map = loader.load_file(str(LEDGER_PATH))
-    return export_activities_to_wealthfolio_csv(entries)
