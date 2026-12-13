@@ -138,7 +138,12 @@ def test_options_screener_math():
     assert sim_candidates[0].annual_return_pct > 0
 
 
-def test_api_summary_and_transactions(tmp_path):
+def test_api_summary_and_transactions(tmp_path, monkeypatch):
+    from finma import api
+
+    test_inbox = tmp_path / "inbox.beancount"
+    monkeypatch.setattr(api, "INBOX_PATH", test_inbox)
+
     # Test GET /api/v1/summary
     res = client.get("/api/v1/summary")
     assert res.status_code == 200
@@ -160,6 +165,8 @@ def test_api_summary_and_transactions(tmp_path):
     tx_res = client.post("/api/v1/transactions", json=tx_payload)
     assert tx_res.status_code == 201
     assert tx_res.json()["status"] == "success"
+    assert test_inbox.exists()
+    assert "Migros Oerlikon" in test_inbox.read_text(encoding="utf-8")
 
     # Test Wealthfolio export endpoint
     export_res = client.get("/api/v1/wealthfolio/export")
