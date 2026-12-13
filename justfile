@@ -27,14 +27,14 @@ fmt:
 
 # Run unit tests
 test:
-    uv run pytest -v
+    uv run --extra dev pytest -v
 
 # Run verification and create release tag
 release version:
     @echo "Verifying codebase before release {{version}}..."
     uv run ruff check .
     uv run ruff format --check .
-    uv run pytest -v
+    uv run --extra dev pytest -v
     uv run bean-check ledger/main.beancount
     @echo "Creating git tag {{version}}..."
     git tag {{version}}
