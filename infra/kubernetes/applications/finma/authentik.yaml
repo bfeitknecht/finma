@@ -1,0 +1,11 @@
+# Forward auth: Traefik asks the authentik embedded outpost before each request.
+# Needs an authentik app `finma` (blueprint), bound to user bf.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: authentik
+  namespace: finma
+spec:
+  forwardAuth:
+    address: http://authentik-server.authentik.svc.cluster.local/outpost.goauthentik.io/auth/traefik
+    trustForwardHeader: true

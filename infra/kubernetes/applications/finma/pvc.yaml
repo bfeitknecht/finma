@@ -1,3 +1,4 @@
+# The ledger (plain text) and its documents. rbpi apps use local-path.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -9,4 +10,4 @@ spec:
   storageClassName: local-path
   resources:
     requests:
-      storage: 10Gi
+      storage: 2Gi

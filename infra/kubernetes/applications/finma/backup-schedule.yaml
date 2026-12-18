@@ -4,9 +4,13 @@ metadata:
   name: finma-backup
   namespace: finma
 spec:
-  # Times fire in Europe/Zurich (operator-level k8up.timezone)
+  # Times use Europe/Zurich. finma-data: the ledger.
   backup:
     schedule: "0 4 * * *"
+    # restic must read every file: a non-root restic skips files it cannot
+    # read and still ends "Succeeded".
+    podSecurityContext:
+      runAsUser: 0
     failedJobsHistoryLimit: 3
   prune:
     schedule: "0 6 * * *"

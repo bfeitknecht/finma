@@ -1,0 +1,19 @@
+# Only Traefik may reach the pod: a direct connection would skip authentik.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: finma-ingress
+  namespace: finma
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: finma
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ingress
+            app.kubernetes.io/name: traefik
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
