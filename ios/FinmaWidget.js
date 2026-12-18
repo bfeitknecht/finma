@@ -2,26 +2,43 @@
 // These must be at the very top of the file. Do not edit.
 // icon-color: green; icon-glyph: wallet;
 
-/**
- * Finma At-a-Glance iOS Widget for Scriptable.
- * Displays Net Worth, PostFinance Cash, Findependent Portfolio, and Month Spend vs Budget.
- */
+// finma widget for Scriptable: net worth, the largest balances, month spend.
+// The token lives in the iOS Keychain, not in this file. Set it once: run the
+// script in the app, it asks for the token.
 
 const API_URL = "https://finma.internal/api/v1/summary";
-const API_TOKEN = "YOUR_API_TOKEN_HERE";
+const KEY = "finma-api-token";
+
+if (!Keychain.contains(KEY)) {
+  const alert = new Alert();
+  alert.title = "finma API token";
+  alert.addSecureTextField("token");
+  alert.addAction("Save");
+  await alert.present();
+  Keychain.set(KEY, alert.textFieldValue(0));
+}
+
+const chf = (n) => Math.round(n).toLocaleString("de-CH");
+const grey = new Color("#8e8e93");
 
 async function fetchSummary() {
   const req = new Request(API_URL);
-  req.headers = {
-    "Authorization": `Bearer ${API_TOKEN}`,
-    "Accept": "application/json"
-  };
+  req.headers = { Authorization: `Bearer ${Keychain.get(KEY)}` };
   req.timeoutInterval = 8;
   try {
-    return await req.loadJSON();
-  } catch (err) {
+    const data = await req.loadJSON();
+    return req.response.statusCode === 200 ? data : null;
+  } catch {
     return null;
   }
+}
+
+function text(stack, value, font, color) {
+  const t = stack.addText(value);
+  t.font = font;
+  t.textColor = color;
+  t.lineLimit = 1;
+  return t;
 }
 
 async function createWidget() {
@@ -31,60 +48,52 @@ async function createWidget() {
   widget.setPadding(14, 14, 14, 14);
 
   if (!data) {
-    const errTitle = widget.addText("Finma");
-    errTitle.textColor = Color.white();
-    errTitle.font = Font.boldSystemFont(14);
+    text(widget, "finma", Font.boldSystemFont(14), Color.white());
     widget.addSpacer(4);
-    const errText = widget.addText("Connect to Tailscale VPN");
-    errText.textColor = Color.gray();
-    errText.font = Font.systemFont(11);
+    text(
+      widget,
+      "No data. Tailscale on? Token right?",
+      Font.systemFont(11),
+      grey,
+    );
     return widget;
   }
 
-  // Header: Net Worth
-  const title = widget.addText("NET WORTH");
-  title.textColor = new Color("#8e8e93");
-  title.font = Font.semiboldSystemFont(10);
-  widget.addSpacer(2);
-
-  const netWorth = widget.addText(`CHF ${data.net_worth.toLocaleString("de-CH", { minimumFractionDigits: 2 })}`);
-  netWorth.textColor = Color.white();
-  netWorth.font = Font.boldSystemFont(18);
+  text(widget, "NET WORTH", Font.semiboldSystemFont(10), grey);
+  text(
+    widget,
+    `${data.currency} ${chf(data.net_worth)}`,
+    Font.boldSystemFont(18),
+    Color.white(),
+  );
   widget.addSpacer(8);
 
-  // Accounts Row
+  // The three largest balances, by institution ("Assets:CH:PostFinance" -> "PostFinance").
   const row = widget.addStack();
-  row.layoutHorizontally();
-
-  // PostFinance Column
-  const pfStack = row.addStack();
-  pfStack.layoutVertically();
-  const pfLabel = pfStack.addText("PostFinance");
-  pfLabel.textColor = new Color("#8e8e93");
-  pfLabel.font = Font.systemFont(10);
-  const pfVal = pfStack.addText(`CHF ${Math.round(data.postfinance_cash).toLocaleString("de-CH")}`);
-  pfVal.textColor = new Color("#30d158");
-  pfVal.font = Font.mediumSystemFont(13);
-
-  row.addSpacer(14);
-
-  // Findependent Column
-  const findStack = row.addStack();
-  findStack.layoutVertically();
-  const findLabel = findStack.addText("Findependent");
-  findLabel.textColor = new Color("#8e8e93");
-  findLabel.font = Font.systemFont(10);
-  const findVal = findStack.addText(`CHF ${Math.round(data.findependent_portfolio).toLocaleString("de-CH")}`);
-  findVal.textColor = new Color("#0a84ff");
-  findVal.font = Font.mediumSystemFont(13);
+  const top = Object.entries(data.balances)
+    .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
+    .slice(0, 3);
+  for (const [account, value] of top) {
+    const col = row.addStack();
+    col.layoutVertically();
+    text(col, account.split(":").pop(), Font.systemFont(10), grey);
+    text(
+      col,
+      chf(value),
+      Font.mediumSystemFont(13),
+      value < 0 ? Color.red() : new Color("#30d158"),
+    );
+    row.addSpacer(12);
+  }
 
   widget.addSpacer(8);
-
-  // Month Spend vs Budget
-  const spendText = widget.addText(`Spend: CHF ${Math.round(data.month_spend).toLocaleString("de-CH")} / ${Math.round(data.month_budget).toLocaleString("de-CH")}`);
-  spendText.textColor = new Color("#ff9f0a");
-  spendText.font = Font.systemFont(11);
-
+  const warn = data.errors ? `  ${data.errors} ledger errors` : "";
+  text(
+    widget,
+    `Spend this month: ${chf(data.month_spend)}${warn}`,
+    Font.systemFont(11),
+    new Color("#ff9f0a"),
+  );
   return widget;
 }
 
@@ -92,6 +101,6 @@ const widget = await createWidget();
 if (config.runsInWidget) {
   Script.setWidget(widget);
 } else {
-  widget.presentMedium();
+  await widget.presentMedium();
 }
 Script.complete();
