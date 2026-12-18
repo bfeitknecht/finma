@@ -1,36 +1,12 @@
-# Python
 __pycache__/
-*.py[cod]
-*$py.class
-*.so
-.Python
-env/
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-
-# Virtual environments
+*.pyc
 .venv/
-venv/
-ENV/
-
-# Testing
 .pytest_cache/
-.coverage
-htmlcov/
-
-# Local development data
-data/
-*.log
+.ruff_cache/
+.direnv/
+.DS_Store
+.private/
+# Real statements and ledgers never go into this public repository.
+/data/
+*.egg-info/
+.*.picklecache

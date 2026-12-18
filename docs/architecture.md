@@ -1,75 +1,57 @@
 # Architecture
 
-## 1. Overview
-Finma is a personal financial tracking system. The system runs on your private Kubernetes cluster. The user is the only person who uses this system.
+## Principles
 
-## 2. Design Principles
-- Keep all records in plain text Beancount files.
-- Store your financial data on private infrastructure only.
-- Do not expose services to the public internet.
-- Use existing tools where possible. Do not build custom tools when standard tools are available.
-- Keep the core system minimal and clear.
+- All records are plain-text Beancount files. Git or a backup can restore every state.
+- The data stays on private infrastructure. No service is on the public internet.
+- Use the standard tools (Beancount, Fava). Write code only for the gaps: the phone API, Swiss importers, research.
 
-## 3. High-Level Diagram
+## Overview
 
 ```
-+-------------------------------------------------------------+
-| iPhone (Tailscale Network: 100.64.0.0/10)                   |
-| - iOS Scriptable Widget (Quick Status)                      |
-| - Apple Shortcuts (Quick Transaction Entry)                 |
-| - Fava Web Interface                                        |
-+------------------------------+------------------------------+
-                               | HTTPS
-                               v
-+-------------------------------------------------------------+
-| Talos Linux Kubernetes Cluster (Raspberry Pi 5 / ARM64)     |
-|                                                             |
-| Ingress: Traefik Gateway API (10.10.20.128)                 |
-| Route: finma.internal (internal CA, internal-allowlist)     |
-|                                                             |
-| Pod: Finma Service                                          |
-| - Fava Web Interface (Port 5000)                            |
-| - Finma Core API (FastAPI, Port 8000)                       |
-|                                                             |
-| Storage: Local Path PVC                                     |
-| - ledger/ (main.beancount, accounts, commodities, prices)   |
-| - documents/ (bank statements, receipts)                    |
-|                                                             |
-| Integrations:                                               |
-| - Scheduled Backups with k8up to Garage S3                  |
-| - Pi Durable Bots (pots) for automation and notifications   |
-| - Git synchronization with Forgejo (git.0xbf.ch)            |
-+-------------------------------------------------------------+
+iPhone (tailnet)                 Pots / agents (devil)
+  Scriptable widget  ─┐            bot, opencode  ─┐
+  Shortcuts           ├─ HTTPS ─────────────────────┤
+  Safari (Fava)      ─┘                             │
+                                                    v
+Traefik  finma.internal  (internal-allowlist; authentik for every path except /api)
+  │
+  v
+Pod finma (one process, uvicorn :8000)
+  /api/v1/*   FastAPI: bearer token, summary, transactions, import
+  /healthz    probe
+  /*          Fava (WSGI, mounted in the same app)
+  │
+  v
+PVC finma-data: /data/ledger/main.beancount, inbox.beancount, years/ ...
+k8up: daily restic backup to Garage
 ```
 
-## 4. Components
+## Components
 
-### 4.1. Core Ledger (Beancount)
-- Double-entry accounting format.
-- Operating currency is Swiss Francs (`CHF`).
-- Tracks cash accounts, investments, and liabilities.
-- File layout:
-  - `ledger/main.beancount`: Root file that includes all sub-ledgers.
-  - `ledger/accounts.beancount`: Account declarations.
-  - `ledger/commodities.beancount`: Currencies and commodities.
-  - `ledger/prices.beancount`: Price history.
-  - `ledger/inbox.beancount`: Staging ledger for new entries.
-  - `ledger/years/YYYY/`: Records partitioned by year.
+| Part          | File                    | Role                                                   |
+| ------------- | ----------------------- | ------------------------------------------------------ |
+| Ledger access | `src/finma/ledger.py`   | load, render with checks, stage to the inbox, summary  |
+| HTTP service  | `src/finma/api.py`      | API, auth, Fava mount                                  |
+| Command       | `src/finma/__main__.py` | `finma serve`, `init`, `summary`, `import`, `backtest` |
+| Importers     | `src/finma/importers/`  | PostFinance camt.053 and CSV, Findependent             |
+| Backtester    | `src/finma/trading/`    | strategy interface and simulation                      |
 
-### 4.2. Web Dashboard (Fava)
-- Displays balance sheets, income statements, and spending charts.
-- Provides Bean Query Language (BQL) console for custom data queries.
-- Runs inside the cluster on port 5000.
+## Ledger layout
 
-### 4.3. API Service (FastAPI)
-- `GET /healthz`: Health check probe.
-- `GET /api/v1/summary`: Financial summary for iPhone widgets.
-- `POST /api/v1/transactions`: Appends transactions to `ledger/inbox.beancount`.
-- `POST /api/v1/import`: Ingests CAMT.053 XML and CSV files.
-- Optional Bearer token protection via `FINMA_API_TOKEN`.
+```
+main.beancount        options and includes; must include "inbox.beancount"
+inbox.beancount       new entries from the API and imports; review, then move
+accounts.beancount    open directives
+commodities.beancount
+prices.beancount
+years/YYYY/...
+```
 
-## 5. Security and Privacy
-- The system rejects connections from outside your network.
-- Traefik middleware limits access to home LAN (`10.10.0.0/16`) and Tailscale (`100.64.0.0/10`).
-- Traefik terminates TLS with your internal wildcard certificate.
-- k8up encrypts and saves daily snapshots to Garage S3.
+## Security
+
+- Network: only the LAN, the tailnet and pods reach `finma.internal` (`internal-allowlist`). A Cilium policy lets only Traefik reach the pod.
+- Fava has no login. authentik forward auth guards it.
+- The API checks a bearer token (constant-time compare). No token set: the API refuses every call.
+- The container runs as user 1000 with a read-only root file system. It writes only to `/data` and `/tmp`.
+- Writes go to the inbox only, through checked rendering (README, "How writes stay safe").

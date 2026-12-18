@@ -1,0 +1,19 @@
+name: Publish Image
+
+on:
+  push:
+    tags:
+      - "v*" # `just release` pushes the tag.
+  # Republish the current HEAD without a tag:
+  #   gh workflow run publish-image.yaml
+  workflow_dispatch:
+
+jobs:
+  publish:
+    # The called workflow receives only the GITHUB_TOKEN that the caller grants.
+    # The default token is read-only, so packages: write is granted here.
+    permissions:
+      contents: read
+      packages: write
+    # The build and push logic is in the infra repo.
+    uses: bfeitknecht/infra/.github/workflows/publish-image.yaml@520227aefc2807f8ac9d527b46ed3ad269535624 # main

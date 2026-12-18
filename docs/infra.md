@@ -1,103 +1,32 @@
-# Infrastructure Guide
+# Deployment in the cluster
 
-## 1. Overview
-This document describes how to deploy Finma to your Talos Linux Kubernetes cluster in `bfeitknecht/infra`.
+finma runs as one app in the `infra` repository: `kubernetes/applications/finma/`. The files in `infra/` here are the template. Copy them to the infra repository, then release infra.
 
-## 2. Cluster Environment
+## Image
 
-| Parameter | Cluster Value | Notes |
-| :--- | :--- | :--- |
-| **Node Architecture** | ARM64 (`linux/arm64`) | Raspberry Pi 5. Images must support ARM64. |
-| **Operating System** | Talos Linux | Immutable operating system. Persistence uses PVCs. |
-| **GitOps Engine** | Flux v2 | Manages cluster state through OCI artifacts. |
-| **Ingress Controller**| Traefik | Uses Gateway API in namespace `ingress`. |
-| **Network Security** | Cilium and Tailscale | Access is limited to LAN and Tailscale devices. |
-| **Storage Provisioner**| Local Path | Local disk storage on NVMe and SATA drives. |
-| **Backup Operator** | k8up | Restic backups to Garage S3. |
+- `just release` tags `v<version>`. `publish-image.yaml` (the reusable workflow in infra) builds `linux/amd64` and `linux/arm64` and pushes `ghcr.io/bfeitknecht/finma:<tag>` and `:latest`.
+- The deployment uses a pinned tag. Renovate bumps it. finma holds state, so it does not use Keel.
 
-## 3. Network and Ingress
+## What the manifests do
 
-Finma connects to your internal gateway listener (`websecure-internal` on `10.10.20.128`).
+| File                              | Content                                                                                                        |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `deployment.yaml`                 | user 1000, read-only root, `enableServiceLinks: false`; an init container runs `finma init` on an empty volume |
+| `pvc.yaml`                        | `finma-data`, `local-path` (rbpi)                                                                              |
+| `httproute.yaml`                  | `finma.internal`, `internal-allowlist`; authentik on every path except `/api/`                                 |
+| `authentik.yaml`                  | the forward auth middleware                                                                                    |
+| `networkpolicy.yaml`              | only Traefik reaches the pod                                                                                   |
+| `backup-schedule.yaml`            | k8up, daily, restic as root                                                                                    |
+| `cluster/applications.patch.yaml` | the Flux Kustomization                                                                                         |
 
-### 3.1. HTTPRoute Manifest
-```yaml
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
-metadata:
-  name: finma
-  namespace: finma
-spec:
-  parentRefs:
-    - name: traefik-gateway
-      namespace: ingress
-      sectionName: websecure-internal
-  hostnames:
-    - finma.internal
-  rules:
-    - filters:
-        - type: ExtensionRef
-          extensionRef:
-            group: traefik.io
-            kind: Middleware
-            name: internal-allowlist
-      backendRefs:
-        - name: finma
-          port: 80
-```
+## Steps in the infra repository
 
-### 3.2. IP Allowlist Middleware
-```yaml
-apiVersion: traefik.io/v1alpha1
-kind: Middleware
-metadata:
-  name: internal-allowlist
-  namespace: finma
-spec:
-  ipAllowList:
-    sourceRange:
-      - 10.10.0.0/16
-      - 100.64.0.0/10
-```
+1. Copy `infra/kubernetes/applications/finma/` and append `infra/kubernetes/cluster/applications.patch.yaml` to `kubernetes/cluster/applications.yaml`.
+2. Seed `finma-secrets.sops.yaml` with a random `FINMA_API_TOKEN` (infra `AGENTS.md`, "Secrets").
+3. Add `finma.internal` to the `internal-hosts` certificate `dnsNames`.
+4. Add an authentik app `finma` (blueprint, forward auth, bound to bf). Allow the route to reach `authentik-server` like exhib.
+5. Update the atlas DATA block and `docs/COMPONENTS.md`. Then `just release`.
 
-## 4. GitOps Deployment Files
+## Restore
 
-This repository provides all deployment files in `infra/`.
-
-Copy `infra/kubernetes/applications/finma/` to `kubernetes/applications/finma/` in `bfeitknecht/infra`:
-```
-infra/kubernetes/applications/finma/
-├── backup-schedule.yaml
-├── deployment.yaml
-├── finma-secrets.example.yaml
-├── httproute.yaml
-├── kustomization.yaml
-├── middleware.yaml
-├── namespace.yaml
-├── pvc.yaml
-└── service.yaml
-```
-
-Append `infra/kubernetes/cluster/applications.patch.yaml` to `kubernetes/cluster/applications.yaml`:
-```yaml
----
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: finma
-  namespace: flux-system
-spec:
-  dependsOn:
-    - name: storage
-    - name: traefik
-  interval: 10m0s
-  path: ./kubernetes/applications/finma
-  prune: true
-  wait: true
-  sourceRef:
-    kind: OCIRepository
-    name: flux-system
-  decryption:
-    provider: sops
-    secretRef:
-      name: sops-age
-```
+The ledger is plain text on `finma-data`. k8up keeps daily restic snapshots in Garage.

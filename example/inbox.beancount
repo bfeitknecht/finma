@@ -1,0 +1,2 @@
+;; The inbox: the API and `finma import --write` append new entries here.
+;; Review each entry, then move it to years/YYYY/.

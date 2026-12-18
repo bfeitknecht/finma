@@ -1,38 +1,27 @@
-FROM python:3.11-slim
+# finma image: one uvicorn process serves the API (/api) and Fava (every other
+# path) on port 8000. The PVC at /data holds the ledger. This image does not
+# contain a ledger: run `finma init /data/ledger` once on a new volume.
+# Beancount has manylinux wheels only, so the base is Debian slim, not Alpine.
+FROM python:3.14-slim-trixie
+COPY --from=ghcr.io/astral-sh/uv:0.13.15 /uv /usr/local/bin/uv
 
-# Install system dependencies (nginx, git, curl)
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    nginx \
-    git \
-    curl \
-    && rm -rf /var/lib/apt/lists/*
-
-# Install uv from official binary
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
-
+# uv uses the base image Python only. It never downloads one.
+# No cache: build runs as root, runtime as 1000. A shared cache dir breaks.
+ENV UV_PYTHON_DOWNLOADS=never \
+    UV_PYTHON=/usr/local/bin/python3 \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_NO_CACHE=1
 WORKDIR /app
-
-# Enable bytecode compilation
-ENV UV_COMPILE_BYTECODE=1
-ENV UV_LINK_MODE=copy
-
-# Install Python dependencies using uv
-COPY pyproject.toml uv.lock ./
+COPY pyproject.toml uv.lock .python-version ./
+RUN uv sync --frozen --no-dev --no-install-project
+COPY README.md ./
+COPY src ./src
+# /app stays root-owned: the runtime user (1000) reads it and writes only to
+# /data, so a compromised process cannot rewrite its own code.
 RUN uv sync --frozen --no-dev
-
-# Copy application and initial ledger template
-COPY finma/ /app/finma/
-COPY ledger/ /app/ledger/
-COPY nginx.conf /etc/nginx/nginx.conf
-COPY entrypoint.sh /app/entrypoint.sh
-
-RUN chmod +x /app/entrypoint.sh
-
-# Add virtual environment to PATH
-ENV PATH="/app/.venv/bin:$PATH"
-
-EXPOSE 80
-
-VOLUME ["/data"]
-
-ENTRYPOINT ["/app/entrypoint.sh"]
+ENV FINMA_LEDGER=/data/ledger/main.beancount \
+    PATH=/app/.venv/bin:$PATH
+USER 1000:1000
+EXPOSE 8000
+ENTRYPOINT ["finma", "serve", "--host", "0.0.0.0", "--port", "8000"]

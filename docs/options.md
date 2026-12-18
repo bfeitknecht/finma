@@ -1,18 +1,22 @@
 # Options Trading Guide
 
 ## 1. Overview
+
 This document specifies how to record option trades in Beancount and manage tax rules in Switzerland.
 
 ## 2. Option Symbols in Beancount
-Beancount tracks options using Options Clearing Corporation (OCC) symbols:
+
+Use the Options Clearing Corporation (OCC) symbol as the commodity name:
 $$\text{ROOT} + \text{YYMMDD} + \text{P/C} + \text{STRIKE (8 digits)}$$
 
 Example:
+
 - `SPY260220P00550000`: SPY Put, expires 20 February 2026, strike 550.00 USD.
 
 ## 3. Double-Entry Accounting for the Wheel Strategy
 
 ### 3.1. Sell a Cash-Secured Put (Open Position)
+
 Sell 1 SPY Put contract at strike 550 USD for 2.80 USD premium (280 USD total):
 
 ```beancount
@@ -23,6 +27,7 @@ Sell 1 SPY Put contract at strike 550 USD for 2.80 USD premium (280 USD total):
 ```
 
 ### 3.2. Option Expires Out of the Money (Worthless)
+
 The option expires with zero value. Close the liability and record income:
 
 ```beancount
@@ -32,6 +37,7 @@ The option expires with zero value. Close the liability and record income:
 ```
 
 ### 3.3. Option Assignment
+
 If assigned, your cash buys 100 shares of stock at the strike price:
 
 ```beancount
@@ -43,8 +49,5 @@ If assigned, your cash buys 100 shares of stock at the strike price:
 ```
 
 ## 4. Swiss Tax Rules
-- Capital gains on private investments are tax-free in Switzerland (DBG Article 16 paragraph 3).
-- Safe harbor criteria to avoid classification as a professional securities dealer:
-  1. Transaction volume should remain moderate (total purchases < 5x initial portfolio assets).
-  2. Capital gains must not be your main source of income.
-  3. Use options for covered yield (Cash-Secured Puts, Covered Calls) or hedging, not high-frequency leveraged day-trading.
+
+Selling options for premium is not hedging. It breaks criterion 5 of ESTV Kreisschreiben Nr. 36, so the tax office can look at the full case and treat the gains as income. See [trading.md](trading.md#swiss-tax) for the five criteria.

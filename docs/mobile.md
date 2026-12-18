@@ -1,41 +1,36 @@
-# Mobile Integration Guide
+# Phone: widget and Shortcuts
 
-## 1. Overview
-This document describes how to monitor finances on your iPhone using Tailscale, widgets, and shortcuts.
+The iPhone reaches `https://finma.internal` through Tailscale (on demand). The device must trust the internal CA.
 
-## 2. Remote Connection
-1. Install the Tailscale app on your iPhone.
-2. Join your iPhone to your Tailscale network.
-3. Configure Tailscale on iOS with on-demand connection.
-4. Your iPhone reaches `https://finma.internal` on home WiFi and mobile cellular data.
+## Widget (Scriptable)
 
-## 3. iOS Scriptable Widget
-1. Install the [Scriptable](https://scriptable.app) app from the iOS App Store.
-2. Create a new script named `FinmaWidget.js`.
-3. Paste the contents of `ios/FinmaWidget.js` into the script.
-4. Set `API_TOKEN` to match your secret.
-5. Add the widget to your iPhone Home Screen.
+1. Install [Scriptable](https://scriptable.app).
+2. Make a new script `finma`. Paste `ios/FinmaWidget.js`.
+3. Run the script once in the app. It asks for the API token and keeps it in the iOS Keychain.
+4. Add a medium Scriptable widget to the Home Screen and select the script.
 
-## 4. Apple Shortcuts: Quick Entry
-Configure an Apple Shortcut named "Log Expense":
-1. Prompt for amount in CHF.
-2. Prompt for merchant name (Coop, Migros, SBB).
-3. Send an HTTP POST request to `https://finma.internal/api/v1/transactions`:
+The widget shows net worth, the three largest balances and this month's spend. It shows the number of ledger errors if there are any.
+
+## Shortcut: log an expense
+
+1. Ask for the amount and the payee.
+2. "Get contents of URL": `POST https://finma.internal/api/v1/transactions`, header `Authorization: Bearer <token>`, JSON body:
+
    ```json
    {
-     "date": "2026-11-11",
      "payee": "Coop",
      "narration": "Groceries",
-     "amount": 24.50,
+     "amount": "24.50",
      "currency": "CHF",
-     "category": "Expenses:Groceries:Coop",
-     "source_account": "Assets:CH:PostFinance:Giro"
+     "account": "Expenses:Groceries:Coop",
+     "source": "Assets:CH:PostFinance:Giro"
    }
    ```
-4. Finma appends the entry to `ledger/inbox.beancount`.
 
-## 5. Fava Web Application (PWA)
-1. Open Safari on your iPhone.
-2. Navigate to `https://finma.internal`.
-3. Tap the Share button and select "Add to Home Screen".
-4. Safari opens the dashboard in standalone full-screen mode.
+3. `date` is optional (default: today, Europe/Zurich). Both accounts must be open.
+
+A reply 201 has the new entry in `text`. A reply 422 names the problem, for example an account that is not open.
+
+## Fava
+
+Open `https://finma.internal` in Safari, sign in with authentik, then "Add to Home Screen".
