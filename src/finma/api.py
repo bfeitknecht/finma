@@ -2,7 +2,7 @@
 
 Run it with `finma serve`. The API needs the bearer token FINMA_API_TOKEN; with
 no token set it refuses every API call. Fava has no login of its own: put it
-behind the authentik forward auth (infra/README.md).
+behind the authentik forward auth (docs/infra.md).
 """
 
 import datetime as dt

@@ -28,9 +28,15 @@ EXPENSE_RULES: tuple[tuple[re.Pattern[str], str], ...] = tuple(
         (r"\b(digitec|galaxus|brack)\b", "Expenses:Shopping:Electronics"),
         (r"\b(swisscom|sunrise|salt|wingo)\b", "Expenses:Telecom:Mobile"),
         (r"\b(restaurant|cafe|bistro|starbucks)\b", "Expenses:Dining:Restaurants"),
-        (r"\b(findependent|hypothekarbank lenzburg)\b", "Assets:CH:Findependent:Cash"),
         (r"\b(krankenkasse|swica|helsana|sanitas|css)\b", "Expenses:Healthcare:Krankenkasse"),
     )
+)
+# Money between your own accounts, in both directions: not an expense, not income.
+TRANSFER_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
+    (
+        re.compile(r"\b(findependent|hypothekarbank lenzburg)\b", re.IGNORECASE),
+        "Assets:CH:Findependent:Cash",
+    ),
 )
 INCOME_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\b(lohn|gehalt|salär|salaire)", re.IGNORECASE), "Income:Salary"),
@@ -39,7 +45,7 @@ INCOME_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
 
 def categorize(text: str, *, credit: bool = False) -> str:
     """Return the offset account for a booking text."""
-    for pattern, account in INCOME_RULES if credit else EXPENSE_RULES:
+    for pattern, account in (*TRANSFER_RULES, *(INCOME_RULES if credit else EXPENSE_RULES)):
         if pattern.search(text):
             return account
     return "Income:Other" if credit else UNCATEGORIZED
@@ -91,6 +97,11 @@ def _number(cell: str) -> Decimal | None:
     return abs(_decimal(cell)) if cell else None
 
 
+def _detail_amount(detail: ET.Element) -> ET.Element | None:
+    amount = detail.find("{*}Amt")
+    return detail.find("{*}AmtDtls/{*}TxAmt/{*}Amt") if amount is None else amount
+
+
 def parse_camt053(xml: str | bytes, account: str = ACCOUNT) -> list[Transaction]:
     """Parse a camt.053 statement (any version). Only booked entries count."""
     root = ET.fromstring(xml)  # noqa: S314 (expat >= 2.4.1 limits entity expansion)
@@ -108,16 +119,21 @@ def parse_camt053(xml: str | bytes, account: str = ACCOUNT) -> list[Transaction]
         party = "{*}RltdPties/{*}Dbtr" if credit else "{*}RltdPties/{*}Cdtr"
 
         details = ntry.findall("{*}NtryDtls/{*}TxDtls")
+        total = ntry.find("{*}Amt")
+        if total is None or not total.text:
+            raise ValueError(f"{on}: entry without amount")
         # A batch entry holds one TxDtls per payment, each with its own amount.
-        split = len(details) > 1 and all(
-            d.find("{*}AmtDtls/{*}TxAmt/{*}Amt") is not None for d in details
+        # Split it only if the parts give the total: a part can be in a foreign
+        # currency, or a fee can be missing.
+        parts = [_detail_amount(d) for d in details]
+        split = (
+            len(details) > 1
+            and all(p is not None and p.get("Ccy") == total.get("Ccy") for p in parts)
+            and sum(_decimal(p.text or "") for p in parts if p is not None) == _decimal(total.text)
         )
-        for detail in details if split else [details[0] if details else None]:
-            amt = ntry.find("{*}Amt")
-            if split and detail is not None:
-                amt = detail.find("{*}AmtDtls/{*}TxAmt/{*}Amt")
-            if amt is None or not amt.text:
-                raise ValueError(f"{on}: entry without amount")
+        pairs = zip(details, parts, strict=True) if split else [(next(iter(details), None), total)]
+        for detail, part in pairs:
+            amt = total if part is None else part
             # camt.053.001.04 has Cdtr/Nm, camt.053.001.08 has Cdtr/Pty/Nm.
             payee = _text(detail, f"{party}//{{*}}Nm")
             ustrd = [] if detail is None else detail.iterfind("{*}RmtInf/{*}Ustrd")
@@ -128,11 +144,12 @@ def parse_camt053(xml: str | bytes, account: str = ACCOUNT) -> list[Transaction]
                 ref = _text(ntry, "{*}AcctSvcrRef")
             if not ref:
                 e2e = _text(detail, "{*}Refs/{*}EndToEndId")
-                ref = "" if e2e == "NOTPROVIDED" else e2e
+                # The payer sets this ID. A standing order can use it every month.
+                ref = "" if e2e in ("", "NOTPROVIDED") else f"{e2e}/{on}/{amt.text}"
             txs.append(
                 booking(
                     on,
-                    _decimal(amt.text),
+                    _decimal(amt.text or ""),
                     amt.get("Ccy", "CHF"),
                     credit=credit,
                     payee=payee,

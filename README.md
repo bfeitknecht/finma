@@ -32,6 +32,7 @@ uv run finma init data/ledger                 # a new, empty ledger
 uv run finma summary                          # net worth, balances, month flows
 uv run finma import camt053 statement.xml     # show the new entries
 uv run finma import camt053 statement.xml --write   # append them to the inbox
+uv run finma bars DHT bars.csv                # daily prices from Yahoo Finance
 uv run finma backtest sma_cross bars.csv -p fast=10 -p slow=30 --flat-overnight
 ```
 

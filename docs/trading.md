@@ -29,13 +29,15 @@ class Strategy:
 
 - The target of bar `t` fills at the open of bar `t+1`. A strategy cannot trade on a price it has not seen.
 - The gap between a close and the next open counts at the old position.
-- `--cost-bps` (default 5): the cost per unit of exposure that changes, for fees and slippage.
+- `--cost-bps` (default 10): the cost per unit of exposure that changes, for fees and slippage. A small account pays more: a minimum fee of 1 USD on 1000 USD is 10 bps per side, before the spread.
 - `--flat-overnight`: close at the last bar of each day. Use it for day trading. The strategy can open again the next day.
-- Output: bars, trades, total return, maximum drawdown, exposure (the part of bars with a position).
+- Output: bars, trades, total return, maximum drawdown, exposure (the part of bars with a position), `hold_return` (buy and hold, no costs) and `next_target` (what the strategy wants at the next open).
 
 ## Bars
 
-CSV with a header: `time,open,high,low,close,volume`. `time` is ISO 8601, strictly increasing. Intraday bars work: the date of `time` sets the day. finma has no data source yet. Candidates: an export that you make, or the IBKR historical data API.
+CSV with a header: `time,open,high,low,close,volume`. `time` is ISO 8601, strictly increasing. Intraday bars work: the date of `time` sets the day.
+
+`finma bars DHT bars.csv --start 2023-05-01` saves daily bars from Yahoo Finance, adjusted for splits and dividends. The source is unofficial: check a price before you trade on it.
 
 ## Traps
 

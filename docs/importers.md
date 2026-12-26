@@ -12,15 +12,16 @@ An importer reads a statement and returns transactions with the flag `!`. `finma
 
 - Input that the importer does not understand is an error (`ValueError`, HTTP 422). The importer never drops a booking silently.
 - Amounts are `Decimal`. No rounding.
-- Each entry gets a `ref`: the bank reference, or a hash of its fields. A second import of the same statement adds nothing.
+- Each entry gets a `ref`: the bank reference, or a hash of its fields. A second import of the same statement adds nothing. Two bookings with the same `ref` in one file are both kept (`#2`).
+- Import one account in one format only. The same booking has a different `ref` in the CSV and in the camt.053 file.
 - All accounts must be open. If an account is missing, the import stops and names it. Open it, then import again.
 
 ## PostFinance camt.053
 
 - Reads every camt.053 version: it ignores the XML namespace. Counterparty names in version 04 (`Cdtr/Nm`) and version 08 (`Cdtr/Pty/Nm`).
 - Only booked entries (`Sts` = `BOOK`). It skips pending entries.
-- A batch entry with one `TxDtls` and an amount per payment becomes one transaction per payment.
-- `ref`: `AcctSvcrRef`, else `EndToEndId` (not `NOTPROVIDED`), else a hash.
+- A batch entry with one `TxDtls` and an amount per payment becomes one transaction per payment, if the amounts give the total. Else it stays one transaction.
+- `ref`: `AcctSvcrRef`, else `EndToEndId` with date and amount (a standing order uses the same ID each month), else a hash.
 - Text: the `Ustrd` lines, else `AddtlNtryInf` (card payments have their text there).
 
 ## PostFinance CSV
@@ -31,7 +32,7 @@ An importer reads a statement and returns transactions with the flag `!`. `finma
 
 ## Categories
 
-`EXPENSE_RULES` and `INCOME_RULES` in `postfinance.py` map booking text to accounts with regular expressions. The first match wins. No match: `Expenses:Uncategorized` or `Income:Other`. Edit the lists to suit your accounts.
+`TRANSFER_RULES` (own accounts, both directions), `EXPENSE_RULES` and `INCOME_RULES` in `postfinance.py` map booking text to accounts with regular expressions. The first match wins. No match: `Expenses:Uncategorized` or `Income:Other`. Edit the lists to suit your accounts.
 
 ## Findependent
 

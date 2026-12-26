@@ -1,6 +1,7 @@
 """The finma command. Every command except `serve` prints JSON, for people and agents."""
 
 import argparse
+import datetime as dt
 import json
 import os
 import sys
@@ -55,11 +56,16 @@ def main(argv: list[str] | None = None) -> int:
     imp.add_argument("file", type=Path)
     imp.add_argument("--write", action="store_true", help="append to the inbox (default: show)")
 
+    get = commands.add_parser("bars", help="save daily bars from Yahoo Finance as CSV")
+    get.add_argument("symbol", help="for example DHT, BTC-USD, NESN.SW")
+    get.add_argument("file", type=Path)
+    get.add_argument("--start", type=dt.date.fromisoformat, default=dt.date(2015, 1, 1))
+
     bt = commands.add_parser("backtest", help="backtest a strategy on a CSV of bars")
     bt.add_argument("strategy", help="a module in finma.strategies, or a dotted module path")
     bt.add_argument("bars", type=Path, help="CSV: time,open,high,low,close,volume")
     bt.add_argument("-p", "--param", type=_param, action="append", default=[], metavar="K=V")
-    bt.add_argument("--cost-bps", type=float, default=5.0, help="cost per trade (default: 5)")
+    bt.add_argument("--cost-bps", type=float, default=10.0, help="cost per side (default: 10)")
     bt.add_argument("--flat-overnight", action="store_true", help="close every position daily")
 
     args = cli.parse_args(argv)
@@ -87,6 +93,14 @@ def main(argv: list[str] | None = None) -> int:
                 staged = ledger.stage(args.ledger, txs, write=args.write)
                 print(staged.text, end="", file=sys.stderr)
                 _print({"added": staged.added, "skipped": staged.skipped, "written": args.write})
+            case "bars":
+                from finma import trading
+
+                start = dt.datetime.combine(args.start, dt.time(), dt.UTC)
+                bars = trading.fetch_bars(args.symbol, start)
+                trading.save_bars(args.file, bars)
+                last = bars[-1].time.date() if bars else None
+                _print({"symbol": args.symbol, "bars": len(bars), "last": last})
             case "backtest":
                 from finma import trading
 

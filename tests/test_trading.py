@@ -6,7 +6,7 @@ import pytest
 
 from finma.__main__ import main
 from finma.strategies import sma_cross
-from finma.trading import Bar, backtest, load_strategy
+from finma.trading import Bar, backtest, load_strategy, parse_chart, save_bars
 
 START = datetime(2026, 1, 5, 9, 0)
 
@@ -94,3 +94,37 @@ def test_cli_backtest(tmp_path: Path, capsys):
     csv.write_text("time,open,high,low,close,volume\n" + "\n".join(rows) + "\n")
     assert main(["backtest", "sma_cross", str(csv), "-p", "fast=3", "-p", "slow=8"]) == 0
     assert '"bars": 60' in capsys.readouterr().out
+
+
+def test_nan_target_is_an_error():
+    with pytest.raises(ValueError, match="NaN"):
+        backtest(Always(float("nan")), bars([1, 2]))
+
+
+def test_a_short_position_cannot_lose_more_than_everything():
+    result = backtest(Always(-1), bars([100, 300, 100, 50]))
+    assert result.total_return == -1
+    assert result.max_drawdown == 1
+
+
+def test_report_has_the_benchmark_and_the_next_target():
+    report = backtest(Always(1), bars([100, 110, 121])).report()
+    assert report["hold_return"] == pytest.approx(0.21)
+    assert report["next_target"] == 1
+
+
+def test_parse_chart_adjusts_and_skips_empty_days():
+    quote = {k: [10.0, None] for k in ("open", "high", "low", "close", "volume")}
+    indicators = {"quote": [quote], "adjclose": [{"adjclose": [5.0, None]}]}
+    chart = {
+        "chart": {"result": [{"timestamp": [1767623400, 1767709800], "indicators": indicators}]}
+    }
+    assert parse_chart(chart) == [Bar(datetime(2026, 1, 5), 5, 5, 5, 5, 10)]
+
+
+def test_cli_reports_a_wrong_strategy_parameter(tmp_path: Path, capsys):
+    csv = tmp_path / "bars.csv"
+    save_bars(csv, bars([1, 2]))
+    assert main(["backtest", "sma_cross", str(csv), "-p", "nope=1"]) == 1
+    assert main(["backtest", "nope", str(csv)]) == 1
+    assert "strategy nope" in capsys.readouterr().err

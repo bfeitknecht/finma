@@ -112,3 +112,25 @@ def test_summary_of_the_example(ledger_path: Path):
 
 def test_summary_ignores_future_entries(ledger_path: Path):
     assert ledger.summary(ledger_path, date(2025, 12, 31))["net_worth"] == 0
+
+
+def test_stage_keeps_different_bookings_with_the_same_ref(ledger_path: Path):
+    txs = [expense(meta={"ref": "X"}), expense(payee="Migros", meta={"ref": "X"})]
+    assert ledger.stage(ledger_path, txs, write=True).added == 2
+    assert ledger.stage(ledger_path, txs, write=True).skipped == 2
+
+
+def test_stage_ref_does_not_depend_on_the_category(ledger_path: Path):
+    def tx(category: str) -> Transaction:
+        bank = Posting("Assets:CH:PostFinance:Giro", Decimal("-5"), "CHF")
+        return Transaction(date(2026, 2, 1), "p", "n", (bank, Posting(category, Decimal(5), "CHF")))
+
+    assert ledger.stage(ledger_path, [tx("Expenses:Uncategorized")], write=True).added == 1
+    assert ledger.stage(ledger_path, [tx("Expenses:Groceries:Coop")], write=True).skipped == 1
+
+
+def test_summary_ignores_future_prices(ledger_path: Path):
+    before = ledger.summary(ledger_path, date(2026, 1, 31))
+    with (ledger_path.parent / "prices.beancount").open("a") as f:
+        f.write("2026-06-01 price VWRL 999.00 CHF\n")
+    assert ledger.summary(ledger_path, date(2026, 1, 31)) == before

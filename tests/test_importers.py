@@ -180,3 +180,26 @@ def test_all_imports_give_a_ledger_without_errors(ledger_path: Path):
     assert (staged.added, staged.skipped) == (8, 0)
     _, errors, _ = ledger.load(ledger_path)
     assert errors == []
+
+
+def test_a_transfer_is_not_income():
+    assert postfinance.categorize("Findependent AG", credit=True) == "Assets:CH:Findependent:Cash"
+    assert postfinance.categorize("Findependent AG") == "Assets:CH:Findependent:Cash"
+
+
+def test_camt053_does_not_split_a_batch_that_misses_the_total():
+    (tx,) = postfinance.parse_camt053(CAMT_V04_BATCH.replace(">20.00<", ">19.00<"))
+    assert tx.postings[1].units == Decimal("30.00")
+
+
+def test_camt053_standing_orders_with_one_end_to_end_id(ledger_path: Path):
+    def month(day: str) -> str:
+        return (
+            "<Document><Ntry><Amt Ccy='CHF'>5.00</Amt><CdtDbtInd>DBIT</CdtDbtInd>"
+            f"<BookgDt><Dt>{day}</Dt></BookgDt><NtryDtls><TxDtls><Refs>"
+            "<EndToEndId>RENT</EndToEndId></Refs></TxDtls></NtryDtls></Ntry></Document>"
+        )
+
+    for day in ("2026-01-01", "2026-02-01"):
+        txs = postfinance.parse_camt053(month(day))
+        assert ledger.stage(ledger_path, txs, write=True).added == 1

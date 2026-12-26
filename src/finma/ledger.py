@@ -5,10 +5,13 @@ names and currencies, and parses its own output again. Text from a bank file
 or an API request can therefore never add a directive to the ledger.
 """
 
+import fcntl
 import hashlib
+import os
 import re
-import threading
 from collections import Counter
+from collections.abc import Generator
+from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from datetime import date
 from decimal import Decimal
@@ -39,8 +42,6 @@ META_KEY = re.compile(r"[a-z][a-zA-Z0-9_-]*")
 # A cost or price annotation, for example `{{701.12 CHF}}` or `{} @@ 701.12 CHF`.
 ANNOTATION = re.compile(r"[{}@0-9A-Z .'_-]*")
 CONTROL = re.compile(r"[\x00-\x1f\x7f]+")
-# One stage at a time in this process: the duplicate check and the write belong together.
-LOCK = threading.Lock()
 
 
 class LedgerError(ValueError):
@@ -142,9 +143,22 @@ def load(ledger: Path) -> tuple[list[data.Directive], list[Any], dict[str, Any]]
     return entries, errors, options
 
 
-def _ref(tx: Transaction, n: int) -> str:
+@contextmanager
+def _locked(directory: Path) -> Generator[None]:
+    """Hold the ledger lock: the API and `finma import` can run at the same time."""
+    fd = os.open(directory, os.O_RDONLY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
+
+
+def _ref(tx: Transaction) -> str:
     """Return a stable ID for an entry without a bank reference."""
-    key = repr((tx.date, tx.payee, tx.narration, [(p.account, p.units) for p in tx.postings], n))
+    # The first posting is the bank account. The category can change with the rules.
+    bank = tx.postings[0]
+    key = repr((tx.date, tx.payee, tx.narration, bank.account, bank.units, bank.currency))
     return "h:" + hashlib.sha256(key.encode()).hexdigest()[:16]
 
 
@@ -160,9 +174,13 @@ def stage(ledger: Path, txs: list[Transaction], *, write: bool, dedupe: bool = T
 
     With `dedupe`, every entry gets a `ref` (the bank reference, or a hash),
     and an entry whose `ref` is already in the ledger is skipped: you can
-    import a statement twice. All accounts must be open: open new accounts first.
+    import a statement twice. Equal refs in one call are different bookings:
+    the second one gets the suffix `#2`. All accounts must be open: open new
+    accounts first.
     """
-    with LOCK:
+    if not ledger.is_file():
+        raise LedgerError(f"no ledger at {ledger}")
+    with _locked(ledger.parent):
         return _stage(ledger, txs, write=write, dedupe=dedupe)
 
 
@@ -171,20 +189,20 @@ def _stage(ledger: Path, txs: list[Transaction], *, write: bool, dedupe: bool) -
     open_accounts = {e.account for e in entries if isinstance(e, data.Open)}
     seen = {e.meta.get("ref") for e in entries if isinstance(e, data.Transaction)}
 
-    counts: Counter[tuple] = Counter()
+    counts: Counter[str] = Counter()
     texts: list[str] = []
     for tx in txs:
-        if dedupe and "ref" not in tx.meta:
-            key = (tx.date, tx.payee, tx.narration)
-            counts[key] += 1
-            tx = replace(tx, meta={**tx.meta, "ref": _ref(tx, counts[key])})
-        ref = tx.meta.get("ref")
-        if ref is not None and ref in seen:
-            continue
+        if dedupe:
+            ref = clean(tx.meta.get("ref") or _ref(tx))
+            counts[ref] += 1
+            if counts[ref] > 1:
+                ref = f"{ref}#{counts[ref]}"
+            if ref in seen:
+                continue
+            tx = replace(tx, meta={**tx.meta, "ref": ref})
         missing = tx.accounts - open_accounts
         if missing:
             raise LedgerError(f"accounts are not open: {', '.join(sorted(missing))}")
-        seen.add(ref)
         texts.append(render(tx))
 
     text = "\n".join(texts)
@@ -239,7 +257,7 @@ def summary(ledger: Path, today: date) -> dict[str, Any]:
     for group, inventory in groups.items():
         total = Decimal(0)
         for position in inventory:
-            value = _value(position, currency, price_map)
+            value = _value(position, currency, price_map, today)
             if value is None:
                 unpriced.add(position.units.currency)
             else:
