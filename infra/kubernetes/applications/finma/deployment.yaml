@@ -52,7 +52,8 @@ spec:
           image: ghcr.io/bfeitknecht/finma:v0.2.0
           ports:
             - name: http
-              containerPort: 8000
+              # v0.2.0 listens on 8000. Deploy with the next release or later.
+              containerPort: 8080
               protocol: TCP
           envFrom:
             - secretRef:

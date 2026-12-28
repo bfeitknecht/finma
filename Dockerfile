@@ -1,5 +1,5 @@
 # finma image: one uvicorn process serves the API (/api) and Fava (every other
-# path) on port 8000. The PVC at /data holds the ledger. This image does not
+# path) on port 8080. The PVC at /data holds the ledger. This image does not
 # contain a ledger: run `finma init /data/ledger` once on a new volume.
 # Beancount has manylinux wheels only, so the base is Debian slim, not Alpine.
 FROM python:3.14-slim-trixie
@@ -23,5 +23,5 @@ RUN uv sync --frozen --no-dev
 ENV FINMA_LEDGER=/data/ledger/main.beancount \
     PATH=/app/.venv/bin:$PATH
 USER 1000:1000
-EXPOSE 8000
-ENTRYPOINT ["finma", "serve", "--host", "0.0.0.0", "--port", "8000"]
+EXPOSE 8080
+ENTRYPOINT ["finma", "serve", "--host", "0.0.0.0", "--port", "8080"]

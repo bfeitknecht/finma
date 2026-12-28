@@ -46,7 +46,7 @@ run:
     cp -r example "${tmp}/ledger"
     chmod -R a+rwX "${tmp}"
     echo "http://127.0.0.1:8080/ (API token: dev)"
-    docker run --rm -p 127.0.0.1:8080:8000 -e FINMA_API_TOKEN=dev -v "${tmp}:/data" finma:dev
+    docker run --rm -p 127.0.0.1:8080:8080 -e FINMA_API_TOKEN=dev -v "${tmp}:/data" finma:dev
 
 # Tag vX.Y.Z from pyproject.toml and push (CI publishes the image). --check only validates.
 release *flags:

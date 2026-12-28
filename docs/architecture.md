@@ -17,7 +17,7 @@ iPhone (tailnet)                 Pots / agents (devil)
 Traefik  finma.internal  (internal-allowlist; authentik for every path except /api)
   │
   v
-Pod finma (one process, uvicorn :8000)
+Pod finma (one process, uvicorn :8080)
   /api/v1/*   FastAPI: bearer token, summary, transactions, import
   /healthz    probe
   /*          Fava (WSGI, mounted in the same app)
