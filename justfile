@@ -4,8 +4,8 @@
 default:
     @just --list
 
-# Run the API and Fava on 127.0.0.1:8000 with reload. Uses data/ (gitignored), a copy of example/ at first.
-serve port="8000":
+# Run the API and Fava on 127.0.0.1:8080 with reload. Uses data/ (gitignored), a copy of example/ at first.
+serve port="8080":
     #!/usr/bin/env bash
     set -euo pipefail
     [[ -e data/ledger/main.beancount ]] || { mkdir -p data; cp -r example data/ledger; }
@@ -38,15 +38,15 @@ check:
 image:
     docker buildx build --load -t finma:dev .
 
-# Run the image from `just image` on :8000 with a copy of the example ledger.
+# Run the image from `just image` on :8080 with a copy of the example ledger.
 run:
     #!/usr/bin/env bash
     set -euo pipefail
     tmp="$(mktemp -d)"
     cp -r example "${tmp}/ledger"
     chmod -R a+rwX "${tmp}"
-    echo "http://127.0.0.1:8000/ (API token: dev)"
-    docker run --rm -p 127.0.0.1:8000:8000 -e FINMA_API_TOKEN=dev -v "${tmp}:/data" finma:dev
+    echo "http://127.0.0.1:8080/ (API token: dev)"
+    docker run --rm -p 127.0.0.1:8080:8000 -e FINMA_API_TOKEN=dev -v "${tmp}:/data" finma:dev
 
 # Tag vX.Y.Z from pyproject.toml and push (CI publishes the image). --check only validates.
 release *flags:

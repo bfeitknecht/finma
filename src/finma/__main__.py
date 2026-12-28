@@ -43,7 +43,7 @@ def main(argv: list[str] | None = None) -> int:
 
     serve = commands.add_parser("serve", parents=[ledger_arg], help="run the API and Fava")
     serve.add_argument("--host", default="127.0.0.1")
-    serve.add_argument("--port", type=int, default=8000)
+    serve.add_argument("--port", type=int, default=8080)
     serve.add_argument("--reload", action="store_true", help="restart on code changes")
 
     init = commands.add_parser("init", help="write an empty ledger into a new directory")

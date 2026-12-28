@@ -17,7 +17,7 @@ The tools come from the flake. Enter the directory with direnv, or run `nix deve
 
 | Command        | What it does                                                                |
 | -------------- | --------------------------------------------------------------------------- |
-| `just serve`   | Fava and the API on 127.0.0.1:8000. First run copies `example/` to `data/`. |
+| `just serve`   | Fava and the API on 127.0.0.1:8080. First run copies `example/` to `data/`. |
 | `just check`   | Everything CI runs: format check, lint (ruff, ty), tests, `bean-check`.     |
 | `just fmt`     | Format every file (treefmt).                                                |
 | `just image`   | Build the container image. `just run` starts it with the example.           |
