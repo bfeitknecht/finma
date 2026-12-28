@@ -5,6 +5,7 @@ default:
     @just --list
 
 # Run the API and Fava on 127.0.0.1:8080 with reload. Uses data/ (gitignored), a copy of example/ at first.
+[arg("port", long)]
 serve port="8080":
     #!/usr/bin/env bash
     set -euo pipefail
