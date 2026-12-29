@@ -11,7 +11,7 @@ One process serves all of it on one port: the API under `/api`, Fava on every ot
 
 This repository is public. It holds code and an [example ledger](example/) with invented numbers. Your real ledger lives on the server volume (`/data/ledger`), or in `data/` (gitignored) on your machine.
 
-## Start
+## Develop
 
 The tools come from the flake. Enter the directory with direnv, or run `nix develop`.
 

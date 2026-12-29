@@ -14,7 +14,7 @@ serve port="8080":
     echo "Fava: http://127.0.0.1:{{ port }}/  API: http://127.0.0.1:{{ port }}/api/docs (token: ${FINMA_API_TOKEN})"
     exec uv run finma serve --ledger data/ledger/main.beancount --port "{{ port }}" --reload
 
-# Format every file (treefmt.toml). `just fmt --check` only reports (CI uses it).
+# Format every file (treefmt.toml). `just fmt --check` only reports.
 fmt *flags:
     treefmt {{ if flags == "--check" { "--ci" } else { flags } }}
 
@@ -30,10 +30,7 @@ test *flags:
     uv run --locked bean-check example/main.beancount
 
 # Everything CI runs: format check, lint, tests.
-check:
-    just fmt --check
-    just lint
-    just test
+check: (fmt "--check") lint test
 
 # Build the image for the local architecture (smoke test before a release).
 image:
