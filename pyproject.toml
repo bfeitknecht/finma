@@ -1,6 +1,6 @@
 [project]
 name = "finma"
-version = "0.2.0"
+version = "0.0.0" # not used: the Git tag is the version
 description = "Personal finance ledger: Beancount, Fava, an API for the phone, importers and a backtester."
 readme = "README.md"
 requires-python = ">=3.14"

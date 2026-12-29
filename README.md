@@ -15,13 +15,13 @@ This repository is public. It holds code and an [example ledger](example/) with 
 
 The tools come from the flake. Enter the directory with direnv, or run `nix develop`.
 
-| Command        | What it does                                                                |
-| -------------- | --------------------------------------------------------------------------- |
-| `just serve`   | Fava and the API on 127.0.0.1:8080. First run copies `example/` to `data/`. |
-| `just check`   | Everything CI runs: format check, lint (ruff, ty), tests, `bean-check`.     |
-| `just fmt`     | Format every file (treefmt).                                                |
-| `just image`   | Build the container image. `just run` starts it with the example.           |
-| `just release` | Tag `v<version>` from `pyproject.toml`. CI publishes the image.             |
+| Command                | What it does                                                                |
+| ---------------------- | --------------------------------------------------------------------------- |
+| `just serve`           | Fava and the API on 127.0.0.1:8080. First run copies `example/` to `data/`. |
+| `just check`           | Everything CI runs: format check, lint (ruff, ty), tests, `bean-check`.     |
+| `just fmt`             | Format every file (treefmt).                                                |
+| `just build`           | Build the container image. `--run` also starts it with the example.         |
+| `just release --patch` | Tag the next version (or `--minor`, `--major`). CI publishes the image.     |
 
 ## The finma command
 
@@ -64,3 +64,7 @@ All `/api/v1` calls need `Authorization: Bearer $FINMA_API_TOKEN`. Without a tok
 - [Trading strategies and backtests](docs/trading.md)
 - [Options in Beancount, Swiss tax](docs/options.md)
 - [Rules for coding agents](AGENTS.md)
+
+## License
+
+[MIT](LICENSE).

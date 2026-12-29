@@ -25,7 +25,7 @@ finma: a Beancount ledger, Fava, a FastAPI service, importers and a backtester. 
 | Run locally    | `just serve` (uses `data/`)                                     |
 | Use the ledger | `uv run finma summary`, `uv run finma import ...` (JSON output) |
 
-Run `just check` before every commit. Write commit messages and docs in ASD-STE100.
+Run `just check` before every commit. Run `just release` only on request. Write commit messages and docs in ASD-STE100.
 
 ## Layout
 

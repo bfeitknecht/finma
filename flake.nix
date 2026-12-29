@@ -25,8 +25,8 @@
             pkgs.nixfmt
             pkgs.prettier
             pkgs.taplo
-            pkgs.ruff
             pkgs.just
+            pkgs.ruff
           ];
           text = ''exec ${pkgs.lib.getExe pkgs.treefmt} "$@"'';
         };
@@ -36,11 +36,11 @@
         default = pkgs.mkShellNoCC {
           packages = [
             (treefmt pkgs)
+            pkgs.just
+            pkgs.python314
             pkgs.ruff
             pkgs.ty
             pkgs.uv
-            pkgs.python314
-            pkgs.just
           ];
           # uv uses the Python of this shell. It never downloads one.
           env = {

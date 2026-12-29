@@ -20,7 +20,10 @@ COPY src ./src
 # /app stays root-owned: the runtime user (1000) reads it and writes only to
 # /data, so a compromised process cannot rewrite its own code.
 RUN uv sync --frozen --no-dev
-ENV FINMA_LEDGER=/data/ledger/main.beancount \
+# The publish workflow passes the Git tag.
+ARG VERSION=dev
+ENV FINMA_VERSION=${VERSION} \
+    FINMA_LEDGER=/data/ledger/main.beancount \
     PATH=/app/.venv/bin:$PATH
 USER 1000:1000
 EXPOSE 8080

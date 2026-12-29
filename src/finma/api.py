@@ -9,7 +9,6 @@ import datetime as dt
 import hmac
 import os
 from decimal import Decimal
-from importlib.metadata import version
 from pathlib import Path
 from typing import Annotated, Literal
 from zoneinfo import ZoneInfo
@@ -131,7 +130,7 @@ def create_app(path: Path | None = None, token: str | None = None) -> FastAPI:
 
     app = FastAPI(
         title="finma",
-        version=version("finma"),
+        version=os.environ.get("FINMA_VERSION", "dev").removeprefix("v"),
         docs_url="/api/docs",
         openapi_url="/api/openapi.json",
         redoc_url=None,

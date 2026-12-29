@@ -1,12 +1,16 @@
-__pycache__/
-*.pyc
-.venv/
-.pytest_cache/
-.ruff_cache/
-.direnv/
+# Common
 .DS_Store
+.direnv/
 .private/
+result
+result-*
+
+# This project
 # Real statements and ledgers never go into this public repository.
 /data/
-*.egg-info/
 .*.picklecache
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+__pycache__/

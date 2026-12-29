@@ -4,7 +4,7 @@ finma runs as one app in the `infra` repository: `kubernetes/applications/finma/
 
 ## Image
 
-- `just release` tags `v<version>`. `publish-image.yaml` (the reusable workflow in infra) builds `linux/amd64` and `linux/arm64` and pushes `ghcr.io/bfeitknecht/finma:<tag>` and `:latest`.
+- `just release --patch` tags the next version. `publish-image.yaml` (the reusable workflow in infra) builds `linux/amd64` and `linux/arm64` and pushes `ghcr.io/bfeitknecht/finma:<tag>` and `:latest`.
 - The deployment uses a pinned tag. Renovate bumps it. finma holds state, so it does not use Keel.
 
 ## What the manifests do
@@ -25,7 +25,7 @@ finma runs as one app in the `infra` repository: `kubernetes/applications/finma/
 2. Seed `finma-secrets.sops.yaml` with a random `FINMA_API_TOKEN` (infra `AGENTS.md`, "Secrets").
 3. Add `finma.internal` to the `internal-hosts` certificate `dnsNames`.
 4. Add an authentik app `finma` (blueprint, forward auth, bound to bf). Allow the route to reach `authentik-server` like exhib.
-5. Update the atlas DATA block and `docs/COMPONENTS.md`. Then `just release`.
+5. Update the atlas DATA block and `docs/COMPONENTS.md`. Then release infra.
 
 ## Restore
 
